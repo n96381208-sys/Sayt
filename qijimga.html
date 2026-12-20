@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meni kechirasanmi?</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+      color: #fff;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    /* Qor va salyut kanvaslari */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #fireworksCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Yuqori o'ng burchakdagi maxfiy Admin tugmasi */
+    .admin-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 10;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .admin-toggle:active {
+      transform: scale(0.92);
+    }
+
+    /* Asosiy karta */
+    .card {
+      position: relative;
+      z-index: 3;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 24px;
+      padding: 35px 25px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.93); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .emoji {
+      font-size: 56px;
+      margin-bottom: 15px;
+      display: inline-block;
+      animation: float 2.5s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    h1 {
+      font-size: 25px;
+      margin-bottom: 12px;
+      color: #f8f9fa;
+    }
+
+    p.subtitle {
+      font-size: 15px;
+      color: #d1d8e0;
+      margin-bottom: 26px;
+      line-height: 1.5;
+    }
+
+    .buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    button.action-btn {
+      border: none;
+      padding: 14px 20px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button.action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-forgive {
+      background: linear-gradient(135deg, #ff416c, #ff4b2b);
+      color: white;
+      box-shadow: 0 6px 20px rgba(255, 65, 108, 0.45);
+    }
+
+    .btn-not-forgive {
+      background: rgba(255, 255, 255, 0.12);
+      color: #e0e0e0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* She'r qismi */
+    .poem-box {
+      background: rgba(0, 0, 0, 0.25);
+      border-left: 3px solid #ff416c;
+      padding: 16px;
+      border-radius: 12px;
+      margin: 18px 0 22px;
+      text-align: left;
+      font-style: italic;
+      font-size: 15px;
+      line-height: 1.75;
+      color: #f1f2f6;
+      white-space: pre-line;
+    }
+
+    /* Admin PIN oynasi va klaviatura */
+    .pin-display {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 24px;
+      letter-spacing: 10px;
+      margin: 14px 0 18px;
+      min-height: 52px;
+      color: #ffd700;
+    }
+
+    .pin-error {
+      color: #ff6b6b;
+      font-size: 13px;
+      min-height: 18px;
+      margin-bottom: 10px;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .key-btn {
+      padding: 14px 0;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .key-btn:active {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Admin loglar ro'yxati */
+    .log-list {
+      max-height: 240px;
+      overflow-y: auto;
+      text-align: left;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+      padding: 10px;
+      margin: 14px 0 18px;
+      font-size: 13px;
+    }
+
+    .log-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      line-height: 1.4;
+    }
+
+    .log-item:last-child {
+      border-bottom: none;
+    }
+
+    .log-time {
+      color: #90caf9;
+      font-size: 11px;
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .heart-beat {
+      animation: beat 1.2s infinite;
+    }
+
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.15); }
+      50% { transform: scale(1); }
+      75% { transform: scale(1.1); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Qor va salyut kanvaslari -->
+  <canvas id="snowCanvas"></canvas>
+  <canvas id="fireworksCanvas"></canvas>
+
+  <!-- Admin tugmasi -->
+  <button class="admin-toggle" onclick="openPinModal()" title="Admin panel">🔐</button>
+
+  <!-- 1-oyna: Bosh sahifa -->
+  <div id="mainScreen" class="card">
+    <div class="emoji">🥺</div>
+    <h1>Meni kechirasanmi?</h1>
+    <p class="subtitle">Bilaman, neto yozib qoydim :</p>
+    <div class="buttons">
+      <button class="action-btn btn-forgive" onclick="showForgive('Bosh sahifadan')">❤️ Kechiraman</button>
+      <button class="action-btn btn-not-forgive" onclick="showPoem()">💔 Kechirmayman</button>
+    </div>
+  </div>
+
+  <!-- 2-oyna: Kechirilganda chiqadigan oyna -->
+  <div id="forgiveScreen" class="card hidden">
+    <div class="emoji heart-beat">🎉💖</div>
+    <h1>Rahmat senga!</h1>
+    <p class="subtitle">Kechirganing uchun dunyolar qadar minnatdorman. Seni xafa qilmaslikka va doim qadrlashga va'da beraman! ✨</p>
+    <div class="buttons">
+      <button class="action-btn btn-forgive" onclick="launchBurst()">🎆 Yana salyut otish</button>
+      <button class="action-btn btn-not-forgive" onclick="goBack()">↩️ Orqaga</button>
+    </div>
+  </div>
+
+  <!-- 3-oyna: Kechirmaslik bosilganda chiqadigan romantik she'r -->
+  <div id="poemScreen" class="card hidden">
+    <div class="emoji">🌹</div>
+    <h1>Baribir kechir...</h1>
+    <div class="poem-box">
+Qoshlaring chimirib arazlama, yor,
+Bir og'iz so'zingga zor bu yuragim.
+Xatoyim bo'lsa gar, ming bora uzr,
+Sensan bu dunyoda eng sof tilagim.
+
+Yulduzlar ham xira kulging bo'lmasa,
+Tunning sokinligi dardimga darmon.
+Qalbingni muzlatma, gina saqlama,
+Sening bitta tabassuming — menga bir jahon.
+    </div>
+    <div class="buttons">
+      <button class="action-btn btn-forgive" onclick="showForgive('She\'rni o\'qib')">❤️ Mayli, kechirdim</button>
+      <button class="action-btn btn-not-forgive" onclick="goBack()">↩️ Orqaga</button>
+    </div>
+  </div>
+
+  <!-- 4-oyna: Admin PIN kiritish oynasi -->
+  <div id="pinScreen" class="card hidden">
+    <h1>🔐 Admin PIN</h1>
+    <div id="pinDisplay" class="pin-display"></div>
+    <div id="pinError" class="pin-error"></div>
+    <div class="keypad">
+      <button class="key-btn" onclick="pressPin('1')">1</button>
+      <button class="key-btn" onclick="pressPin('2')">2</button>
+      <button class="key-btn" onclick="pressPin('3')">3</button>
+      <button class="key-btn" onclick="pressPin('4')">4</button>
+      <button class="key-btn" onclick="pressPin('5')">5</button>
+      <button class="key-btn" onclick="pressPin('6')">6</button>
+      <button class="key-btn" onclick="pressPin('7')">7</button>
+      <button class="key-btn" onclick="pressPin('8')">8</button>
+      <button class="key-btn" onclick="pressPin('9')">9</button>
+      <button class="key-btn" onclick="clearPin()">C</button>
+      <button class="key-btn" onclick="pressPin('0')">0</button>
+      <button class="key-btn" onclick="checkPin()">OK</button>
+    </div>
+    <button class="action-btn btn-not-forgive" style="width:100%" onclick="goBack()">↩️ Yopish</button>
+  </div>
+
+  <!-- 5-oyna: Admin Panel (Barcha kirish va bosishlar) -->
+  <div id="adminScreen" class="card hidden">
+    <h1>📊 Admin Panel</h1>
+    <p class="subtitle" style="margin-bottom: 10px;">Kim qachon kirdi va nima bosdi:</p>
+    <div id="logList" class="log-list"></div>
+    <div class="buttons">
+      <button class="action-btn btn-forgive" onclick="clearLogs()">🗑 Tarixni tozalash</button>
+      <button class="action-btn btn-not-forgive" onclick="goBack()">↩️ Saytga qaytish</button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== ADMIN SOZLAMALARI ====================
+    const ADMIN_PIN = "1234"; // Shu yerdan PIN kodni o'zgartirishingiz mumkin
+    const LOG_KEY = "kechirish_sayti_loglar";
+    let enteredPin = "";
+
+    function getNow() {
+      const d = new Date();
+      return d.toLocaleDateString("uz-UZ") + " " + d.toLocaleTimeString("uz-UZ");
+    }
+
+    function saveLog(action) {
+      let logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+      logs.unshift({ time: getNow(), action: action });
+      if (logs.length > 100) logs.pop();
+      localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+    }
+
+    // Sayt ochilganda avtomatik yozib qo'yish
+    saveLog("👀 Saytga kirdi");
+
+    // ==================== SAHIFALARNI BOSHQARISH ====================
+    const screens = [
+      document.getElementById('mainScreen'),
+      document.getElementById('forgiveScreen'),
+      document.getElementById('poemScreen'),
+      document.getElementById('pinScreen'),
+      document.getElementById('adminScreen')
+    ];
+
+    function hideAllScreens() {
+      screens.forEach(s => s.classList.add('hidden'));
+    }
+
+    function showForgive(source) {
+      hideAllScreens();
+      document.getElementById('forgiveScreen').classList.remove('hidden');
+      startFireworks();
+      saveLog(`❤️ "Kechiraman" tugmasini bosdi (${source})`);
+    }
+
+    function showPoem() {
+      stopFireworks();
+      hideAllScreens();
+      document.getElementById('poemScreen').classList.remove('hidden');
+      saveLog("💔 \"Kechirmayman\" tugmasini bosdi (She'rni ochdi)");
+    }
+
+    function goBack() {
+      stopFireworks();
+      hideAllScreens();
+      document.getElementById('mainScreen').classList.remove('hidden');
+    }
+
+    // ==================== ADMIN PIN FUNKSIYALARI ====================
+    function openPinModal() {
+      stopFireworks();
+      enteredPin = "";
+      document.getElementById('pinDisplay').textContent = "";
+      document.getElementById('pinError').textContent = "";
+      hideAllScreens();
+      document.getElementById('pinScreen').classList.remove('hidden');
+    }
+
+    function pressPin(num) {
+      if (enteredPin.length < 6) {
+        enteredPin += num;
+        document.getElementById('pinDisplay').textContent = "•".repeat(enteredPin.length);
+        document.getElementById('pinError').textContent = "";
+      }
+    }
+
+    function clearPin() {
+      enteredPin = "";
+      document.getElementById('pinDisplay').textContent = "";
+      document.getElementById('pinError').textContent = "";
+    }
+
+    function checkPin() {
+      if (enteredPin === ADMIN_PIN) {
+        renderLogs();
+        hideAllScreens();
+        document.getElementById('adminScreen').classList.remove('hidden');
+      } else {
+        document.getElementById('pinError').textContent = "PIN noto'g'ri!";
+        enteredPin = "";
+        document.getElementById('pinDisplay').textContent = "";
+      }
+    }
+
+    function renderLogs() {
+      const logList = document.getElementById('logList');
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+      if (logs.length === 0) {
+        logList.innerHTML = "<p style='text-align:center;color:#aaa;'>Hozircha yozuvlar yo'q.</p>";
+        return;
+      }
+      logList.innerHTML = logs.map(item => `
+        <div class="log-item">
+          <span>${item.action}</span>
+          <span class="log-time">${item.time}</span>
+        </div>
+      `).join("");
+    }
+
+    function clearLogs() {
+      localStorage.removeItem(LOG_KEY);
+      renderLogs();
+    }
+
+    // ==================== QOR YOG'ISHI ====================
+    const snowCanvas = document.getElementById('snowCanvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    let snowflakes = [];
+
+    function initSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      snowflakes = [];
+      const count = Math.min(80, Math.floor(window.innerWidth / 6));
+      for (let i = 0; i < count; i++) {
+        snowflakes.push({
+          x: Math.random() * snowCanvas.width,
+          y: Math.random() * snowCanvas.height,
+          r: Math.random() * 3 + 1,
+          speedY: Math.random() * 1.2 + 0.4,
+          speedX: Math.random() * 0.6 - 0.3,
+          opacity: Math.random() * 0.6 + 0.3
+        });
+      }
+    }
+
+    function animateSnow() {
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      snowflakes.forEach(f => {
+        snowCtx.beginPath();
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+        snowCtx.fill();
+
+        f.y += f.speedY;
+        f.x += f.speedX;
+
+        if (f.y > snowCanvas.height) {
+          f.y = -5;
+          f.x = Math.random() * snowCanvas.width;
+        }
+        if (f.x > snowCanvas.width) f.x = 0;
+        if (f.x < 0) f.x = snowCanvas.width;
+      });
+      requestAnimationFrame(animateSnow);
+    }
+
+    // ==================== SALYUT VA ZARLAR ====================
+    const fwCanvas = document.getElementById('fireworksCanvas');
+    const fwCtx = fwCanvas.getContext('2d');
+    let particles = [];
+    let fireworkInterval = null;
+    let fwAnimationId = null;
+
+    function resizeCanvases() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      fwCanvas.width = window.innerWidth;
+      fwCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', () => {
+      resizeCanvases();
+      initSnow();
+    });
+    resizeCanvases();
+    initSnow();
+    animateSnow();
+
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 2;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.alpha = 1;
+        this.decay = Math.random() * 0.015 + 0.012;
+        this.gravity = 0.06;
+        this.size = Math.random() * 3.5 + 1.5;
+      }
+
+      update() {
+        this.vx *= 0.98;
+        this.vy *= 0.98;
+        this.vy += this.gravity;
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.decay;
+      }
+
+      draw() {
+        fwCtx.save();
+        fwCtx.globalAlpha = this.alpha;
+        fwCtx.fillStyle = this.color;
+        fwCtx.beginPath();
+        fwCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        fwCtx.fill();
+        fwCtx.restore();
+      }
+    }
+
+    function createFirework(x, y) {
+      const colors = ['#ff416c', '#ffd700', '#00f2fe', '#4facfe', '#ff9a9e', '#a8edea', '#ffffff', '#ffeb3b'];
+      for (let i = 0; i < 45; i++) {
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        particles.push(new Particle(x, y, color));
+      }
+    }
+
+    function launchBurst() {
+      for (let i = 0; i < 3; i++) {
+        setTimeout(() => {
+          const x = Math.random() * (fwCanvas.width * 0.8) + fwCanvas.width * 0.1;
+          const y = Math.random() * (fwCanvas.height * 0.5) + fwCanvas.height * 0.1;
+          createFirework(x, y);
+        }, i * 250);
+      }
+    }
+
+    function animateFireworks() {
+      fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        particles[i].draw();
+        if (particles[i].alpha <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+      fwAnimationId = requestAnimationFrame(animateFireworks);
+    }
+
+    function startFireworks() {
+      if (!fwAnimationId) animateFireworks();
+      launchBurst();
+      if (!fireworkInterval) {
+        fireworkInterval = setInterval(() => {
+          const x = Math.random() * (fwCanvas.width * 0.8) + fwCanvas.width * 0.1;
+          const y = Math.random() * (fwCanvas.height * 0.5) + fwCanvas.height * 0.12;
+          createFirework(x, y);
+        }, 700);
+      }
+    }
+
+    function stopFireworks() {
+      if (fireworkInterval) {
+        clearInterval(fireworkInterval);
+        fireworkInterval = null;
+      }
+    }
+  </script>
+
+</body>
+</html>
